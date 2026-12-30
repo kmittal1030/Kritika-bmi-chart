@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BMI Fitness Calculator | Kritika Mittal</title>
+<style>
+  :root{--pink:#ffd6e7;--deep-pink:#e75a93;--green:#d4f5dd;--deep-green:#2f9e63;--ink:#3b3340}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Segoe UI",system-ui,sans-serif;color:var(--ink);min-height:100vh;
+       background:linear-gradient(135deg,var(--pink),#fff5f9 45%,var(--green));padding:20px 16px}
+  header{text-align:center;margin-bottom:20px}
+  h1{font-size:clamp(1.6rem,5vw,2.6rem);color:var(--deep-green)}
+  .owner{display:inline-block;margin-top:10px;padding:8px 24px;border-radius:40px;background:#fff;
+         box-shadow:0 0 18px #ff8fbd,0 0 34px #8ee6ae;animation:glow 2s ease-in-out infinite alternate}
+  .owner span{font-size:clamp(1.3rem,4.5vw,2rem);font-weight:800;
+         background:linear-gradient(100deg,#e0487f 20%,#ffc1da 40%,#2f9e63 60%,#e0487f 80%);
+         background-size:250% auto;-webkit-background-clip:text;background-clip:text;color:transparent;
+         animation:shine 3s linear infinite}
+  @keyframes shine{to{background-position:-250% center}}
+  @keyframes glow{from{box-shadow:0 0 8px #ff8fbd,0 0 16px #8ee6ae}to{box-shadow:0 0 22px #ff8fbd,0 0 44px #8ee6ae}}
+  main{max-width:960px;margin:auto;display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .card{background:rgba(255,255,255,.85);border-radius:22px;padding:22px;box-shadow:0 10px 30px rgba(231,90,147,.18)}
+  h2{color:var(--deep-pink);font-size:1.25rem;margin-bottom:8px}
+  label{display:block;font-weight:600;margin:12px 0 5px}
+  input,select{width:100%;padding:11px;font-size:1rem;border:2px solid var(--pink);border-radius:12px;background:#fff;color:var(--ink)}
+  input:focus,select:focus{outline:none;border-color:var(--deep-green)}
+  .row{display:flex;gap:10px}.row>*{flex:1}
+  button{cursor:pointer;font:inherit}
+  #calc{width:100%;margin-top:18px;padding:13px;border:0;border-radius:14px;color:#fff;font-weight:700;
+        font-size:1.1rem;background:linear-gradient(90deg,var(--deep-pink),var(--deep-green))}
+  #error{color:#c0264f;margin-top:8px;min-height:1.3em}
+  #stage{height:390px;border-radius:18px;background:radial-gradient(circle at 50% 35%,#fff,var(--green));overflow:hidden;touch-action:pan-y;cursor:grab}
+  #stage canvas{display:block}
+  #bubble{text-align:center;font-weight:700;margin-top:10px;min-height:1.5em}
+  #result,#workout{grid-column:1/-1}
+  #result,#workout{display:none;text-align:center}
+  #bmiValue{font-size:3.2rem;font-weight:800}
+  #status{font-size:1.5rem;font-weight:800}
+  .fit{color:var(--deep-green)}.unfit{color:var(--deep-pink)}
+  .scale{position:relative;height:14px;border-radius:10px;margin:16px 0 6px;
+         background:linear-gradient(90deg,#8ec9f5 0 14%,#6fd394 14% 40%,#ffd36b 40% 60%,#f4849f 60%)}
+  #marker{position:absolute;top:-5px;width:6px;height:24px;background:var(--ink);border-radius:4px;transition:left .8s}
+  .exercises{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:14px}
+  .ex{text-align:left;padding:14px;border-radius:16px;border:2px solid transparent;background:var(--green);color:var(--ink)}
+  .ex:nth-child(even){background:var(--pink)}
+  .ex.active{border-color:var(--deep-green);box-shadow:0 0 12px #8ee6ae}
+  .ex b{display:block;margin-bottom:4px}
+  footer{text-align:center;margin-top:22px;font-size:.85rem}
+  @media(max-width:720px){main{grid-template-columns:1fr}#stage{height:340px}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>BMI Fitness Calculator</h1>
+  <div class="owner"><span>✨ Kritika Mittal ✨</span></div>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Enter your details</h2>
+    <form id="form" novalidate>
+      <label for="age">Age (years)</label>
+      <input id="age" type="number" inputmode="numeric" placeholder="e.g. 22">
+      <label for="weight">Weight (kg)</label>
+      <input id="weight" type="number" step="0.1" inputmode="decimal" placeholder="e.g. 55">
+      <label for="unit">Height unit</label>
+      <select id="unit"><option value="cm">Centimetres</option><option value="ft">Feet and inches</option></select>
+      <div id="cmBox">
+        <label for="cm">Height (cm)</label>
+        <input id="cm" type="number" step="0.1" inputmode="decimal" placeholder="e.g. 162">
+      </div>
+      <div id="ftBox" class="row" hidden>
+        <div><label for="ft">Feet</label><input id="ft" type="number" inputmode="numeric" placeholder="5"></div>
+        <div><label for="inch">Inches</label><input id="inch" type="number" step="0.1" inputmode="decimal" placeholder="4"></div>
+      </div>
+      <label for="standard">BMI standard</label>
+      <select id="standard">
+        <option value="who">International (WHO)</option>
+        <option value="asian">Indian / Asian</option>
+      </select>
+      <button id="calc" type="submit">Check My Fitness</button>
+      <p id="error" role="alert"></p>
+    </form>
+  </section>
+
+  <section class="card">
+    <div id="stage" aria-label="Animated 3D fitness buddy"></div>
+    <p id="bubble">Hi! Enter your values 👋</p>
+  </section>
+
+  <section class="card" id="result" aria-live="polite">
+    <div id="bmiValue"></div>
+    <div id="status"></div>
+    <p id="detail"></p>
+    <div class="scale"><div id="marker"></div></div>
+    <small id="range"></small>
+  </section>
+
+  <section class="card" id="workout">
+    <h2 id="workoutTitle"></h2>
+    <p id="workoutIntro"></p>
+    <div class="exercises" id="exercises"></div>
+  </section>
+</main>
+
+<footer>
+  BMI is a screening guide for adults, not a medical diagnosis. It does not measure muscle or body fat.<br>
+  © Kritika Mittal
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ---------- 3D character ----------
+let mode = "idle";   // idle | happy | squat | march | curl | arms
+let buddy = null;
+
+function setupBuddy(){
+  const stage = document.getElementById("stage");
+  if (!window.THREE) throw new Error("3D library not loaded");
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
+  camera.position.set(0, 2.5, 9.2);
+  camera.lookAt(0, 2.05, 0);
+  const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  stage.appendChild(renderer.domElement);
+
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xffc4da, 0.8));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.65);
+  sun.position.set(3, 7, 5); sun.castShadow = true;
+  scene.add(sun);
+
+  const mat = c => new THREE.MeshStandardMaterial({color:c, roughness:0.55});
+  const skin = mat(0xf1b996), hair = mat(0x3d241c), top = mat(0xf06a9f),
+        pants = mat(0x3fae72), shoe = mat(0xffffff), dark = mat(0x2b1d24), lip = mat(0xb8325f);
+
+  function add(parent, geo, material, x=0, y=0, z=0){
+    const m = new THREE.Mesh(geo, material);
+    m.position.set(x,y,z); m.castShadow = true; parent.add(m); return m;
+  }
+  const ball = r => new THREE.SphereGeometry(r, 32, 24);
+  // rounded limb hanging down from a joint
+  function limb(parent, r, len, material){
+    add(parent, new THREE.CylinderGeometry(r, r*0.85, len, 20), material, 0, -len/2);
+    add(parent, ball(r), material);
+    add(parent, ball(r*0.85), material, 0, -len);
+  }
+  function group(parent, x, y, z=0){
+    const g = new THREE.Group(); g.position.set(x,y,z); parent.add(g); return g;
+  }
+
+  const floor = add(scene, new THREE.CylinderGeometry(1.7, 1.85, 0.2, 48), mat(0xffc1da), 0, -0.12);
+  floor.receiveShadow = true;
+
+  const person = group(scene, 0, 0);
+  const hips = group(person, 0, 1.75);
+  add(hips, ball(0.38), pants).scale.set(1.1, 0.75, 0.8);
+  const torso = group(hips, 0, 0);
+  add(torso, new THREE.CylinderGeometry(0.46, 0.34, 1.05, 24), top, 0, 0.58).scale.z = 0.72;
+  add(torso, ball(0.46), top, 0, 1.1).scale.set(1, 0.55, 0.72);
+  add(torso, new THREE.CylinderGeometry(0.13, 0.13, 0.25, 16), skin, 0, 1.4);
+
+  const head = group(torso, 0, 1.95);
+  add(head, ball(0.55), skin);
+  add(head, new THREE.SphereGeometry(0.59, 32, 24, 0, Math.PI*2, 0, Math.PI*0.4), hair, 0, 0.03, -0.03).rotation.x = -0.25;
+  add(head, ball(0.55), hair, 0, 0.03, -0.14);
+  const pony = group(head, 0, 0.3, -0.65);
+  add(pony, ball(0.25), hair, 0, -0.2, -0.08).scale.y = 1.8;
+  add(pony, ball(0.13), top);
+  [-1,1].forEach(s => {
+    add(head, ball(0.075), dark, s*0.19, 0.04, 0.51);
+    add(head, ball(0.025), shoe, s*0.17, 0.07, 0.575);
+    add(head, ball(0.08), mat(0xf58ca8), s*0.32, -0.12, 0.43).scale.z = 0.3;
+  });
+  const brows = [-1,1].map(s => add(head, new THREE.BoxGeometry(0.18,0.035,0.03), dark, s*0.19, 0.19, 0.52));
+  const mouth = add(head, new THREE.TorusGeometry(0.14, 0.028, 10, 24, Math.PI), lip, 0, -0.17, 0.52);
+  const tear = add(head, ball(0.045), mat(0x6ec6ff), 0.2, -0.08, 0.55);
+
+  function arm(s){
+    const shoulder = group(torso, s*0.56, 1.1);
+    limb(shoulder, 0.14, 0.58, skin);
+    add(shoulder, ball(0.18), top);
+    const elbow = group(shoulder, 0, -0.58);
+    limb(elbow, 0.12, 0.55, skin);
+    add(elbow, ball(0.14), skin, 0, -0.64);
+    const bell = group(elbow, 0, -0.66);
+    add(bell, new THREE.CylinderGeometry(0.04,0.04,0.5,12), dark).rotation.z = Math.PI/2;
+    [-1,1].forEach(e => add(bell, new THREE.CylinderGeometry(0.15,0.15,0.1,20), pants, e*0.24).rotation.z = Math.PI/2);
+    return {shoulder, elbow, bell, s};
+  }
+  function leg(s){
+    const hip = group(hips, s*0.23, -0.05);
+    limb(hip, 0.2, 0.75, pants);
+    const knee = group(hip, 0, -0.75);
+    limb(knee, 0.165, 0.75, pants);
+    add(knee, ball(0.2), shoe, 0, -0.8, 0.1).scale.set(0.95, 0.65, 1.5);
+    return {hip, knee};
+  }
+  const arms = [arm(-1), arm(1)], legs = [leg(-1), leg(1)];
+
+  // confetti for a "fit" result
+  const confetti = [];
+  const colors = [0xf06a9f, 0x3fae72, 0xffd36b, 0x8ec9f5];
+  for (let i=0;i<60;i++){
+    const c = add(scene, new THREE.BoxGeometry(0.09,0.09,0.02), mat(colors[i%4]),
+                  (Math.random()-0.5)*5, Math.random()*5, (Math.random()-0.5)*2 - 0.5);
+    confetti.push(c);
+  }
+
+  // drag to rotate
+  let turn = 0, lastX = null;
+  stage.addEventListener("pointerdown", e => lastX = e.clientX);
+  window.addEventListener("pointerup", () => lastX = null);
+  window.addEventListener("pointercancel", () => lastX = null);
+  window.addEventListener("pointermove", e => {
+    if (lastX !== null){ turn += (e.clientX - lastX)*0.01; lastX = e.clientX; }
+  });
+
+  function resize(){
+    const w = stage.clientWidth, h = stage.clientHeight;
+    renderer.setSize(w, h); camera.aspect = w/h; camera.updateProjectionMatrix();
+  }
+  window.addEventListener("resize", resize); resize();
+
+  const clock = new THREE.Clock();
+  function animate(){
+    requestAnimationFrame(animate);
+    const t = clock.getElapsedTime();
+    const sad = !["idle","happy"].includes(mode);
+
+    // reset pose
+    person.position.y = 0;
+    hips.position.set(0, 1.75, 0);
+    torso.rotation.set(sad ? 0.08 : 0, 0, 0);
+    head.rotation.set(sad ? 0.22 : 0, 0, sad ? 0 : Math.sin(t*2)*0.08);
+    arms.forEach(a => {
+      a.shoulder.rotation.set(0, 0, a.s*0.18); a.elbow.rotation.set(0,0,0); a.bell.visible = false;
+    });
+    legs.forEach(l => { l.hip.rotation.x = 0; l.knee.rotation.x = 0; });
+
+    // face
+    mouth.rotation.z = sad ? 0 : Math.PI;
+    mouth.position.y = sad ? -0.27 : -0.17;
+    brows.forEach((b,i) => b.rotation.z = sad ? (i ? -0.3 : 0.3) : 0);
+    tear.visible = sad;
+    tear.position.y = -0.08 - (t % 1.4)*0.2;
+    pony.rotation.x = Math.sin(t*(mode === "happy" ? 8 : 2))*0.15;
+
+    if (mode === "idle"){
+      torso.position.y = Math.sin(t*2)*0.02;
+      arms[1].shoulder.rotation.z = 2.5;
+      arms[1].elbow.rotation.z = Math.sin(t*5)*0.45 + 0.3;
+    } else if (mode === "happy"){
+      const j = Math.abs(Math.sin(t*4));
+      person.position.y = j*0.45;
+      arms.forEach(a => {
+        a.shoulder.rotation.z = a.s*(2.5 + Math.sin(t*8)*0.25);
+        a.elbow.rotation.z = a.s*0.25;
+      });
+      legs.forEach(l => { l.hip.rotation.x = -(1-j)*0.3; l.knee.rotation.x = (1-j)*0.6; });
+    } else if (mode === "squat"){
+      const d = (1 - Math.cos(t*2.2))/2;
+      const a = d*1.05;
+      hips.position.y = 1.75 - 1.5*(1 - Math.cos(a));  // keeps feet on the floor
+      legs.forEach(l => { l.hip.rotation.x = -a; l.knee.rotation.x = 2*a; });
+      torso.rotation.x = d*0.35;
+      arms.forEach(x => x.shoulder.rotation.x = -0.3 - d*1.2);
+    } else if (mode === "march"){
+      legs.forEach((l,i) => {
+        const up = Math.max(0, Math.sin(t*4 + i*Math.PI));
+        l.hip.rotation.x = -up*1.2; l.knee.rotation.x = up*1.5;
+      });
+      arms.forEach((a,i) => {
+        a.shoulder.rotation.x = Math.sin(t*4 + i*Math.PI)*0.7; a.elbow.rotation.x = -1;
+      });
+    } else if (mode === "curl"){
+      const c = (1 - Math.cos(t*3))/2;
+      arms.forEach(a => { a.elbow.rotation.x = -c*2.2; a.bell.visible = true; });
+    } else if (mode === "arms"){
+      arms.forEach(a => {
+        a.shoulder.rotation.z = a.s*(1.57 + Math.sin(t*5)*0.18);
+        a.shoulder.rotation.x = Math.cos(t*5)*0.18;
+      });
+    }
+    if (mode !== "idle") torso.position.y = 0;
+
+    confetti.forEach((c,i) => {
+      c.visible = mode === "happy";
+      c.position.y -= 0.015 + (i%5)*0.003;
+      c.rotation.x += 0.08; c.rotation.y += 0.05;
+      if (c.position.y < 0) c.position.y = 5;
+    });
+
+    // side-on view for squats and marching so the movement is visible
+    const view = (mode === "squat" || mode === "march") ? 0.6 : Math.sin(t*0.6)*0.2;
+    person.rotation.y = view + turn;
+    renderer.render(scene, camera);
+  }
+  animate();
+  return true;
+}
+
+try { buddy = setupBuddy(); }
+catch (e) {
+  document.getElementById("stage").innerHTML =
+    '<p id="fallback" style="text-align:center;font-size:6rem;padding-top:90px">🙋‍♀️</p>';
+}
+
+// ---------- calculator ----------
+const $ = id => document.getElementById(id);
+
+const PLANS = {
+  under: {
+    title:"💪 Strength plan to build muscle",
+    intro:"Aim for 2–3 days a week with rest days between. Eat enough, including protein. Tap a card to see the move.",
+    list:[
+      ["curl","Bicep curls","3 sets of 10. Use light dumbbells or filled water bottles."],
+      ["squat","Squats","3 sets of 10. Chest up, heels on the floor."],
+      ["arms","Arm circles","2 sets of 30 seconds to warm up."]
+    ]},
+  over: {
+    title:"🏃‍♀️ Your workout plan",
+    intro:"Work towards 150 minutes of moderate activity a week, plus strength training on 2 days. Start slowly. Tap a card to see the move.",
+    list:[
+      ["march","Brisk walk or marching","20–30 minutes, 5 days a week."],
+      ["squat","Squats","2–3 sets of 10. Go only as low as is comfortable."],
+      ["curl","Bicep curls","2–3 sets of 12 with light weights."],
+      ["arms","Arm circles","2 sets of 30 seconds to warm up."]
+    ]}
+};
+
+const POSES = {idle:"🙋‍♀️", happy:"🥳", sad:"😔🏋️‍♀️"};
+function setMode(m){
+  mode = m;
+  const f = $("fallback");
+  if (f) f.textContent = m === "idle" ? POSES.idle : m === "happy" ? POSES.happy : POSES.sad;
+}
+
+function reset(){
+  $("result").style.display = $("workout").style.display = "none";
+  $("bubble").textContent = "Hi! Enter your values 👋";
+  setMode("idle");
+}
+
+$("unit").addEventListener("change", e => {
+  const ft = e.target.value === "ft";
+  $("ftBox").hidden = !ft; $("cmBox").hidden = ft; reset();
+});
+$("form").addEventListener("input", () => { $("error").textContent = ""; reset(); });
+
+$("form").addEventListener("submit", e => {
+  e.preventDefault();
+  reset();
+  const age = parseFloat($("age").value);
+  const weight = parseFloat($("weight").value);
+  let cm;
+  if ($("unit").value === "cm") cm = parseFloat($("cm").value);
+  else {
+    const ft = parseFloat($("ft").value), inch = parseFloat($("inch").value || "0");
+    cm = (inch >= 0 && inch < 12) ? (ft*12 + inch)*2.54 : NaN;
+  }
+  const fail = msg => $("error").textContent = msg;
+  if (!(age > 0 && age <= 120)) return fail("Please enter a valid age.");
+  if (age < 18) return fail("This calculator is for adults (18+). Under 18, BMI is read using age growth charts, so please ask a doctor.");
+  if (!(weight >= 25 && weight <= 300)) return fail("Please enter a weight between 25 and 300 kg.");
+  if (!(cm >= 100 && cm <= 250)) return fail("Please enter a valid height (100–250 cm, inches 0–11).");
+
+  const m = cm/100;
+  const bmi = Math.round(weight/(m*m)*10)/10;
+  const asian = $("standard").value === "asian";
+  const overAt = asian ? 23 : 25, obeseAt = asian ? 25 : 30;
+
+  let label, plan = null;
+  if (bmi < 18.5){ label = "Underweight"; plan = PLANS.under; }
+  else if (bmi < overAt){ label = "Healthy weight"; }
+  else if (bmi < obeseAt){ label = "Overweight"; plan = PLANS.over; }
+  else { label = "Obese range"; plan = PLANS.over; }
+
+  const fit = !plan;
+  const cls = fit ? "fit" : "unfit";
+  $("result").style.display = "block";
+  $("bmiValue").textContent = bmi.toFixed(1);
+  $("bmiValue").className = cls;
+  $("status").textContent = fit ? "You are FIT! 🎉" : "You are UNFIT 😔";
+  $("status").className = cls;
+  $("detail").textContent = "Category: " + label;
+  $("range").textContent = "Healthy BMI: 18.5 to " + (overAt - 0.1).toFixed(1) +
+    "  |  Healthy weight for your height: " + (18.5*m*m).toFixed(1) + "–" + ((overAt-0.1)*m*m).toFixed(1) + " kg";
+  // scale segments: under, healthy, over, obese
+  const stops = [[10,0],[18.5,14],[overAt,40],[obeseAt,60],[45,100]];
+  const b = Math.min(45, Math.max(10, bmi));
+  const i = stops.findIndex((s,k) => k && b <= s[0]);
+  const [x0,y0] = stops[i-1], [x1,y1] = stops[i];
+  $("marker").style.left = "calc(" + (y0 + (b-x0)/(x1-x0)*(y1-y0)) + "% - 3px)";
+
+  if (fit){
+    setMode("happy");
+    $("bubble").textContent = "Yay! You're fit! Keep it up 🥳";
+  } else {
+    $("bubble").textContent = "Oh no... let's work out together 😔";
+    $("workout").style.display = "block";
+    $("workoutTitle").textContent = plan.title;
+    $("workoutIntro").textContent = plan.intro;
+    $("exercises").innerHTML = "";
+    plan.list.forEach(([move,name,info], n) => {
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.className = "ex";
+      btn.innerHTML = "<b>" + name + "</b>" + info;
+      btn.onclick = () => {
+        document.querySelectorAll(".ex").forEach(x => x.classList.remove("active"));
+        btn.classList.add("active"); setMode(move);
+        $("stage").scrollIntoView({behavior:"smooth", block:"center"});
+      };
+      $("exercises").appendChild(btn);
+      if (n === 0){ btn.classList.add("active"); setMode(move); }
+    });
+  }
+  $("result").scrollIntoView({behavior:"smooth", block:"nearest"});
+});
+</script>
+</body>
+</html>
